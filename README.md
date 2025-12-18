@@ -1,16 +1,21 @@
-# Auto Clicker Desktop Application
+# Auto Clicker v1.0
 
-Aplikasi auto-clicker desktop yang dapat dikonfigurasi dengan berbagai pengaturan.
+Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
 
-## Fitur
+## 📥 Download
 
-- ✅ Klik pada multiple lokasi berdasarkan koordinat
-- ✅ Pengaturan waktu jeda antar klik
-- ✅ Mode pengulangan: terbatas atau tanpa henti
-- ✅ Hotkey global untuk start/stop (F5-F10)
+[Download AutoClicker.exe v1.0](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
+
+## ✨ Fitur
+
+- ✅ Multiple lokasi klik dengan koordinat custom
+- ✅ Pengaturan delay per lokasi (0.1 - 60 detik)
+- ✅ Mode pengulangan: terbatas (X kali) atau tanpa henti
+- ✅ Hotkey global untuk start/stop (dapat dikustomisasi)
 - ✅ Capture posisi mouse secara real-time
-- ✅ Log aktivitas
-- ✅ Auto-save/load settings
+- ✅ Edit delay lokasi dengan klik (tanpa perlu hapus/tambah)
+- ✅ Log aktivitas untuk monitoring
+- ✅ Auto-save/load pengaturan
 
 ## Instalasi untuk Development
 
@@ -40,27 +45,38 @@ pyinstaller --onefile --windowed --name "AutoClicker" auto_clicker.py
 
 File executable akan ada di folder `dist/`
 
-## Cara Menggunakan
+## 🚀 Cara Menggunakan
 
 1. **Tambah Lokasi Klik:**
    - Klik "Ambil Posisi Mouse" lalu klik di layar untuk menangkap koordinat
    - Atau masukkan koordinat X dan Y manual
-   - Klik "Tambah Lokasi" untuk menambah ke daftar
+   - Set delay (detik) untuk lokasi tersebut
+   - Klik "Tambah Lokasi"
 
-2. **Atur Pengaturan:**
-   - Set waktu jeda (detik) antar klik
-   - Pilih mode pengulangan (terbatas atau tanpa henti)
-   - Set hotkey untuk start/stop
+2. **Edit Lokasi:**
+   - Klik lokasi di daftar untuk memuat ke field input
+   - Edit delay atau koordinat
+   - Klik "Update Lokasi"
 
-3. **Mulai Auto-Clicker:**
-   - Klik tombol "Mulai" atau tekan hotkey start (default: F6)
-   - Untuk stop, klik "Stop" atau tekan hotkey stop (default: F7)
+3. **Atur Hotkey:**
+   - Klik "Hotkey Setting"
+   - Tekan kombinasi key yang diinginkan
+   - Klik OK
 
-## Catatan
+4. **Mulai Auto-Clicker:**
+   - Klik "Mulai" atau tekan hotkey yang sudah diatur
+   - Untuk stop, klik "Stop" atau tekan hotkey lagi
 
-- Aplikasi akan menyimpan pengaturan secara otomatis di file `settings.json`
-- Pastikan aplikasi yang ingin diklik tidak terhalang oleh jendela lain
+## 📋 System Requirements
+
+- Windows 7/8/10/11
+- Tidak perlu install Python (standalone executable)
+
+## ⚠️ Catatan
+
+- Aplikasi akan menyimpan pengaturan di file `settings.json` di folder yang sama dengan executable
 - Hotkey bekerja secara global (dapat digunakan meskipun aplikasi tidak aktif)
+- Beberapa antivirus mungkin mendeteksi sebagai false positive karena menggunakan keyboard/mouse automation
 
 ## Troubleshooting
 
@@ -75,4 +91,17 @@ File executable akan ada di folder `dist/`
 ### Executable tidak berjalan
 - Pastikan Windows Defender atau antivirus tidak memblokir aplikasi
 - Coba jalankan sebagai administrator jika diperlukan
+
+## 📝 Changelog
+
+### v1.0 (Initial Release)
+- Fitur multiple lokasi klik
+- Hotkey global untuk start/stop dengan kustomisasi
+- Edit delay lokasi dengan klik
+- Auto-save/load settings
+- Log aktivitas
+
+## 📄 License
+
+Free to use and distribute.
 

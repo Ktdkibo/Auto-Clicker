@@ -1,0 +1,59 @@
+Auto Clicker v1.0
+=================
+
+Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
+
+FITUR UTAMA:
+- Multiple lokasi klik dengan koordinat custom
+- Pengaturan delay per lokasi (0.1 - 60 detik)
+- Mode pengulangan: terbatas (X kali) atau tanpa henti
+- Hotkey global untuk start/stop (dapat dikustomisasi)
+- Capture posisi mouse secara real-time
+- Edit delay lokasi dengan klik (tanpa perlu hapus/tambah)
+- Log aktivitas untuk monitoring
+- Auto-save/load pengaturan
+
+SYSTEM REQUIREMENTS:
+- Windows 7/8/10/11
+- Tidak perlu install Python atau dependencies
+
+CARA INSTALL:
+1. Download AutoClicker.exe
+2. Jalankan file (tidak perlu install)
+3. Aplikasi akan membuat settings.json untuk menyimpan pengaturan
+
+CARA MENGGUNAKAN:
+1. Tambah Lokasi Klik:
+   - Klik "Ambil Posisi Mouse" lalu klik di layar untuk menangkap koordinat
+   - Atau masukkan koordinat X dan Y manual
+   - Set delay (detik) untuk lokasi tersebut
+   - Klik "Tambah Lokasi"
+
+2. Edit Lokasi:
+   - Klik lokasi di daftar untuk memuat ke field input
+   - Edit delay atau koordinat
+   - Klik "Update Lokasi"
+
+3. Atur Hotkey:
+   - Klik "Hotkey Setting"
+   - Tekan kombinasi key yang diinginkan
+   - Klik OK
+
+4. Mulai Auto-Clicker:
+   - Klik "Mulai" atau tekan hotkey yang sudah diatur
+   - Untuk stop, klik "Stop" atau tekan hotkey lagi
+
+CATATAN:
+- Aplikasi akan menyimpan pengaturan di file settings.json di folder yang sama
+- Hotkey bekerja secara global (dapat digunakan meskipun aplikasi tidak aktif)
+- Beberapa antivirus mungkin mendeteksi sebagai false positive karena menggunakan keyboard/mouse automation
+- Jika executable tidak berjalan, coba jalankan sebagai administrator
+
+CHANGELOG v1.0:
+- Initial release
+- Fitur multiple lokasi klik
+- Hotkey global untuk start/stop dengan kustomisasi
+- Edit delay lokasi dengan klik
+- Auto-save/load settings
+- Log aktivitas
+
