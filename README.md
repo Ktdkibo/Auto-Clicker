@@ -1,21 +1,23 @@
-# Auto Clicker v1.0
+# Auto Clicker v1.1
 
 Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
 
 ## 📥 Download
 
-[Download AutoClicker.exe v1.0](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
+[Download AutoClicker.exe v1.1](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
 
 ## ✨ Fitur
 
 - ✅ Multiple lokasi klik dengan koordinat custom
+- ✅ **Nama lokasi** - Berikan nama custom untuk setiap lokasi agar mudah diidentifikasi
 - ✅ Pengaturan delay per lokasi (0.1 - 60 detik)
 - ✅ Mode pengulangan: terbatas (X kali) atau tanpa henti
 - ✅ Hotkey global untuk start/stop (dapat dikustomisasi)
 - ✅ Capture posisi mouse secara real-time
-- ✅ Edit delay lokasi dengan klik (tanpa perlu hapus/tambah)
-- ✅ Log aktivitas untuk monitoring
+- ✅ Edit lokasi dengan klik (tanpa perlu hapus/tambah)
+- ✅ Log aktivitas untuk monitoring dengan nama lokasi
 - ✅ Auto-save/load pengaturan
+- ✅ UI compact dan simple untuk penggunaan yang lebih efisien
 
 ## Instalasi untuk Development
 
@@ -48,18 +50,19 @@ File executable akan ada di folder `dist/`
 ## 🚀 Cara Menggunakan
 
 1. **Tambah Lokasi Klik:**
-   - Klik "Ambil Posisi Mouse" lalu klik di layar untuk menangkap koordinat
+   - Masukkan nama lokasi (opsional, akan auto-generate jika kosong)
+   - Klik "Ambil Posisi" lalu klik di layar untuk menangkap koordinat
    - Atau masukkan koordinat X dan Y manual
    - Set delay (detik) untuk lokasi tersebut
-   - Klik "Tambah Lokasi"
+   - Klik "Tambah"
 
 2. **Edit Lokasi:**
    - Klik lokasi di daftar untuk memuat ke field input
-   - Edit delay atau koordinat
-   - Klik "Update Lokasi"
+   - Edit nama, koordinat, atau delay
+   - Klik "Update"
 
 3. **Atur Hotkey:**
-   - Klik "Hotkey Setting"
+   - Klik "Setting" di bagian Hotkey
    - Tekan kombinasi key yang diinginkan
    - Klik OK
 
@@ -93,6 +96,13 @@ File executable akan ada di folder `dist/`
 - Coba jalankan sebagai administrator jika diperlukan
 
 ## 📝 Changelog
+
+### v1.1 (Latest)
+- ✨ **Fitur baru**: Nama lokasi - Berikan nama custom untuk setiap lokasi
+- 🎨 **UI Improvement**: Interface lebih compact dan simple
+- 🔧 **Improvement**: Multiple lokasi tanpa batasan (bisa duplikat koordinat)
+- 📝 **Improvement**: Log menampilkan nama lokasi untuk tracking yang lebih mudah
+- 🐛 **Fix**: Backward compatibility untuk lokasi lama tanpa nama
 
 ### v1.0 (Initial Release)
 - Fitur multiple lokasi klik

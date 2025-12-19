@@ -1,17 +1,19 @@
-Auto Clicker v1.0
+Auto Clicker v1.1
 =================
 
 Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
 
 FITUR UTAMA:
 - Multiple lokasi klik dengan koordinat custom
+- **Nama lokasi** - Berikan nama custom untuk setiap lokasi agar mudah diidentifikasi
 - Pengaturan delay per lokasi (0.1 - 60 detik)
 - Mode pengulangan: terbatas (X kali) atau tanpa henti
 - Hotkey global untuk start/stop (dapat dikustomisasi)
 - Capture posisi mouse secara real-time
-- Edit delay lokasi dengan klik (tanpa perlu hapus/tambah)
-- Log aktivitas untuk monitoring
+- Edit lokasi dengan klik (tanpa perlu hapus/tambah)
+- Log aktivitas untuk monitoring dengan nama lokasi
 - Auto-save/load pengaturan
+- UI compact dan simple untuk penggunaan yang lebih efisien
 
 SYSTEM REQUIREMENTS:
 - Windows 7/8/10/11
@@ -48,6 +50,13 @@ CATATAN:
 - Hotkey bekerja secara global (dapat digunakan meskipun aplikasi tidak aktif)
 - Beberapa antivirus mungkin mendeteksi sebagai false positive karena menggunakan keyboard/mouse automation
 - Jika executable tidak berjalan, coba jalankan sebagai administrator
+
+CHANGELOG v1.1:
+- ✨ Fitur baru: Nama lokasi - Berikan nama custom untuk setiap lokasi
+- 🎨 UI Improvement: Interface lebih compact dan simple
+- 🔧 Improvement: Multiple lokasi tanpa batasan (bisa duplikat koordinat)
+- 📝 Improvement: Log menampilkan nama lokasi untuk tracking yang lebih mudah
+- 🐛 Fix: Backward compatibility untuk lokasi lama tanpa nama
 
 CHANGELOG v1.0:
 - Initial release
