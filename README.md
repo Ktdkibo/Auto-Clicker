@@ -1,10 +1,10 @@
-# Auto Clicker v1.3
+# Auto Clicker v1.2
 
 Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
 
 ## 📥 Download
 
-[Download AutoClicker.exe v1.3](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
+[Download AutoClicker.exe v1.2](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
 
 ## ✨ Fitur
 
@@ -103,7 +103,7 @@ File executable akan ada di folder `dist/`
 
 ## 📝 Changelog
 
-### v1.3 (Latest)
+### v1.2 (Latest)
 - ✨ **Fitur baru**: Drag & Drop - Reorder lokasi klik dengan drag and drop di listbox
 - 🎨 **UI Overhaul**: Font Segoe UI 9pt untuk semua komponen
 - 🎨 **UI Improvement**: Padding dan spacing konsisten (8-12px)
