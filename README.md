@@ -1,10 +1,10 @@
-# Auto Clicker v1.1
+# Auto Clicker v1.3
 
 Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
 
 ## 📥 Download
 
-[Download AutoClicker.exe v1.1](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
+[Download AutoClicker.exe v1.3](https://github.com/Ktdkibo/Auto-Clicker/releases/latest)
 
 ## ✨ Fitur
 
@@ -17,7 +17,9 @@ Aplikasi desktop untuk otomatisasi klik mouse dengan berbagai fitur konfigurasi.
 - ✅ Edit lokasi dengan klik (tanpa perlu hapus/tambah)
 - ✅ Log aktivitas untuk monitoring dengan nama lokasi
 - ✅ Auto-save/load pengaturan
-- ✅ UI compact dan simple untuk penggunaan yang lebih efisien
+- ✅ **UI modern dan compact** - Font Segoe UI, spacing konsisten, semua teks tampil penuh
+- ✅ **Layout responsif** - Window lebih lebar (680px) untuk kenyamanan
+- ✅ **Drag & Drop** - Reorder lokasi klik dengan drag and drop di listbox
 
 ## Instalasi untuk Development
 
@@ -51,23 +53,27 @@ File executable akan ada di folder `dist/`
 
 1. **Tambah Lokasi Klik:**
    - Masukkan nama lokasi (opsional, akan auto-generate jika kosong)
-   - Klik "Ambil Posisi" lalu klik di layar untuk menangkap koordinat
+   - Klik "Capture Position" lalu klik di layar untuk menangkap koordinat
    - Atau masukkan koordinat X dan Y manual
    - Set delay (detik) untuk lokasi tersebut
-   - Klik "Tambah"
+   - Klik "Add"
 
 2. **Edit Lokasi:**
    - Klik lokasi di daftar untuk memuat ke field input
    - Edit nama, koordinat, atau delay
    - Klik "Update"
 
-3. **Atur Hotkey:**
-   - Klik "Setting" di bagian Hotkey
+3. **Reorder Lokasi:**
+   - Drag and drop item di listbox untuk mengubah urutan klik
+   - Urutan klik akan mengikuti urutan di listbox (atas ke bawah)
+
+4. **Atur Hotkey:**
+   - Klik "⚙ Settings" di bawah field Hotkey
    - Tekan kombinasi key yang diinginkan
    - Klik OK
 
-4. **Mulai Auto-Clicker:**
-   - Klik "Mulai" atau tekan hotkey yang sudah diatur
+5. **Mulai Auto-Clicker:**
+   - Klik "Start" atau tekan hotkey yang sudah diatur
    - Untuk stop, klik "Stop" atau tekan hotkey lagi
 
 ## 📋 System Requirements
@@ -97,7 +103,20 @@ File executable akan ada di folder `dist/`
 
 ## 📝 Changelog
 
-### v1.1 (Latest)
+### v1.3 (Latest)
+- ✨ **Fitur baru**: Drag & Drop - Reorder lokasi klik dengan drag and drop di listbox
+- 🎨 **UI Overhaul**: Font Segoe UI 9pt untuk semua komponen
+- 🎨 **UI Improvement**: Padding dan spacing konsisten (8-12px)
+- 🎨 **UI Improvement**: Semua teks tombol tampil penuh tanpa terpotong
+- 🎨 **UI Improvement**: Button auto-sizing dengan minsize yang tepat
+- 🎨 **UI Improvement**: Window lebih lebar (680px) untuk kenyamanan
+- 🎨 **UI Improvement**: Button Settings dipindah ke bawah hotkey entry
+- 🎨 **UI Improvement**: Input fields lebih compact (width 10)
+- 🔧 **Improvement**: Height tombol dan input konsisten (30-32px)
+- 🐛 **Fix**: Teks "Capture Position", "Delete All", "Start (CTRL+Space)" tampil penuh
+- 🐛 **Fix**: Field Hotkey cukup lebar untuk shortcut panjang
+
+### v1.1
 - ✨ **Fitur baru**: Nama lokasi - Berikan nama custom untuk setiap lokasi
 - 🎨 **UI Improvement**: Interface lebih compact dan simple
 - 🔧 **Improvement**: Multiple lokasi tanpa batasan (bisa duplikat koordinat)
