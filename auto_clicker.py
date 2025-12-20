@@ -12,7 +12,9 @@ class AutoClicker:
     def __init__(self, root):
         self.root = root
         self.root.title("Auto Clicker")
-        self.root.geometry("580x480")
+        # Perbesar lebar window dari 580 ke 680 untuk memberikan lebih banyak ruang
+        self.root.geometry("680x480")
+        # Tetap fixed size untuk konsistensi (atau ubah ke True jika ingin bisa di-resize)
         self.root.resizable(False, False)
         
         # Configure root grid
@@ -41,6 +43,13 @@ class AutoClicker:
         self.toggle_hotkey_entry = None
         self.hotkey_setting_button = None
         
+        # Drag and drop tracking
+        self.drag_start_index = None
+        self.drag_original_index = None  # Index awal sebelum drag dimulai
+        self.drag_start_y = None
+        self.is_dragging = False
+        self.drag_threshold = 5
+        
         # Setup UI
         self.setup_ui()
         self.load_settings()
@@ -51,161 +60,214 @@ class AutoClicker:
         # Setup hotkey change callbacks
         self.toggle_hotkey.trace('w', self.update_button_text)
         
+    def setup_modern_style(self):
+        """Setup modern UI style dengan font Segoe UI dan spacing konsisten"""
+        style = ttk.Style()
+        style.theme_use('vista')
+        
+        # Font size dikurangi ke 9pt untuk compact UI
+        default_font = ("Segoe UI", 9)
+        style.configure("TLabel", font=default_font)
+        # Padding dikurangi: horizontal 10px, vertical 5px untuk height ~30px
+        style.configure("TButton", font=default_font, padding=(10, 5))
+        # Entry padding dikurangi untuk height ~30px
+        style.configure("TEntry", font=default_font, padding=(6, 4))
+        style.configure("TSpinbox", font=default_font, padding=(6, 4))
+        style.configure("TRadiobutton", font=default_font)
+        style.configure("TLabelFrame", font=("Segoe UI", 9, "bold"))
+        style.configure("TLabelFrame.Label", font=("Segoe UI", 9, "bold"))
+        
+        # Custom button styles dengan padding yang lebih compact
+        style.configure("Primary.TButton", font=("Segoe UI", 9, "bold"), padding=(12, 6))
+        style.configure("Secondary.TButton", font=("Segoe UI", 9), padding=(10, 5))
+        style.configure("Danger.TButton", font=("Segoe UI", 9), padding=(10, 5))
+        # Style untuk button dengan padding lebih kecil (Capture Position & Add)
+        style.configure("Compact.TButton", font=("Segoe UI", 9), padding=(8, 4))
+        
     def setup_ui(self):
-        # Frame utama
-        main_frame = ttk.Frame(self.root, padding="5")
+        # Setup modern style
+        self.setup_modern_style()
+        
+        # Frame utama - 2 kolom layout
+        main_frame = ttk.Frame(self.root, padding="10")
         main_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        main_frame.columnconfigure(0, weight=1)
-        main_frame.rowconfigure(3, weight=1)
+        main_frame.columnconfigure(0, weight=1)  # Kolom kiri
+        main_frame.columnconfigure(1, weight=1)  # Kolom kanan
+        main_frame.rowconfigure(1, weight=1)    # Row bawah untuk expand
         
-        # Section: Koordinat Lokasi
-        coord_frame = ttk.LabelFrame(main_frame, text="Koordinat Lokasi Klik", padding="5")
-        coord_frame.grid(row=0, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
-        coord_frame.columnconfigure(0, weight=1)
-        
-        # Input koordinat
-        input_frame = ttk.Frame(coord_frame)
-        input_frame.grid(row=0, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
-        
-        # Baris pertama: Field input
-        ttk.Label(input_frame, text="Nama:").grid(row=0, column=0, padx=(0, 2))
-        self.name_entry = ttk.Entry(input_frame, width=12)
-        self.name_entry.grid(row=0, column=1, padx=(0, 3))
-        
-        ttk.Label(input_frame, text="X:").grid(row=0, column=2, padx=(0, 2))
-        self.x_entry = ttk.Entry(input_frame, width=7)
-        self.x_entry.grid(row=0, column=3, padx=(0, 3))
-        
-        ttk.Label(input_frame, text="Y:").grid(row=0, column=4, padx=(0, 2))
-        self.y_entry = ttk.Entry(input_frame, width=7)
-        self.y_entry.grid(row=0, column=5, padx=(0, 3))
-        
-        ttk.Label(input_frame, text="Delay:").grid(row=0, column=6, padx=(0, 2))
-        self.delay_entry = ttk.Spinbox(input_frame, from_=0.1, to=60.0, increment=0.1, 
-                                       width=6)
-        self.delay_entry.grid(row=0, column=7, padx=(0, 0))
-        # Set default value dari delay global
-        self.delay_entry.delete(0, tk.END)
-        self.delay_entry.insert(0, str(self.delay.get()))
-        
-        # Baris kedua: Tombol
-        button_row_frame = ttk.Frame(coord_frame)
-        button_row_frame.grid(row=1, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
-        
-        self.capture_button = ttk.Button(button_row_frame, text="Ambil Posisi", 
-                                         command=self.capture_mouse_position)
-        self.capture_button.grid(row=0, column=0, padx=(0, 4))
-        self.add_location_button = ttk.Button(button_row_frame, text="Tambah", 
-                  command=self.add_location)
-        self.add_location_button.grid(row=0, column=1, padx=(0, 0))
-        
-        # List lokasi
-        list_frame = ttk.Frame(coord_frame)
-        list_frame.grid(row=2, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), pady=(0, 4))
-        list_frame.columnconfigure(0, weight=1)
-        list_frame.rowconfigure(0, weight=1)
-        
-        listbox_frame = ttk.Frame(list_frame)
-        listbox_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        listbox_frame.columnconfigure(0, weight=1)
-        
-        self.locations_listbox = tk.Listbox(listbox_frame, height=4, width=50, font=("Consolas", 8))
-        self.locations_listbox.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        
-        # Bind event klik untuk load lokasi ke field input
-        self.locations_listbox.bind("<ButtonRelease-1>", self.on_location_select)
-        
-        scrollbar = ttk.Scrollbar(listbox_frame, orient="vertical", command=self.locations_listbox.yview)
-        scrollbar.grid(row=0, column=1, sticky=(tk.N, tk.S))
-        self.locations_listbox.config(yscrollcommand=scrollbar.set)
-        
-        button_frame = ttk.Frame(list_frame)
-        button_frame.grid(row=1, column=0, pady=(2, 0))
-        
-        ttk.Button(button_frame, text="Hapus", 
-                  command=self.remove_location, width=10).grid(row=0, column=0, padx=(0, 4))
-        self.update_location_button = ttk.Button(button_frame, text="Update", 
-                  command=self.update_location, width=10, state="disabled")
-        self.update_location_button.grid(row=0, column=1, padx=(0, 4))
-        ttk.Button(button_frame, text="Hapus Semua", 
-                  command=self.clear_locations, width=10).grid(row=0, column=2, padx=(0, 0))
-        
-        # Section: Pengaturan
-        settings_frame = ttk.LabelFrame(main_frame, text="Pengaturan", padding="5")
-        settings_frame.grid(row=1, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
-        settings_frame.columnconfigure(0, weight=1)
-        
-        # Mode pengulangan
-        repeat_frame = ttk.Frame(settings_frame)
-        repeat_frame.grid(row=0, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
-        
-        ttk.Label(repeat_frame, text="Mode:", width=8, anchor=tk.W).grid(row=0, column=0, sticky=tk.W, padx=(0, 3))
-        
-        ttk.Radiobutton(repeat_frame, text="X kali", 
-                       variable=self.repeat_mode, value="finite",
-                       command=self.toggle_repeat_count).grid(row=0, column=1, padx=(0, 3), sticky=tk.W)
-        
-        self.repeat_count_entry = ttk.Spinbox(repeat_frame, from_=1, to=9999, 
-                                              textvariable=self.repeat_count, width=7, state="normal")
-        self.repeat_count_entry.grid(row=0, column=2, padx=(0, 6), sticky=tk.W)
-        
-        ttk.Radiobutton(repeat_frame, text="Tanpa Henti", 
-                       variable=self.repeat_mode, value="infinite",
-                       command=self.toggle_repeat_count).grid(row=0, column=3, sticky=tk.W)
-        
-        # Hotkey (Start/Stop Toggle)
-        hotkey_frame = ttk.Frame(settings_frame)
-        hotkey_frame.grid(row=1, column=0, sticky=(tk.W, tk.E))
-        
-        ttk.Label(hotkey_frame, text="Hotkey:", width=8, anchor=tk.W).grid(
-            row=0, column=0, sticky=tk.W, padx=(0, 3)
-        )
-        self.toggle_hotkey_entry = ttk.Entry(
-            hotkey_frame, textvariable=self.toggle_hotkey, width=12, state="readonly"
-        )
-        self.toggle_hotkey_entry.grid(row=0, column=1, padx=(0, 3), sticky=tk.W)
-        
-        self.hotkey_setting_button = ttk.Button(
-            hotkey_frame, text="Setting",
-            command=self.open_hotkey_dialog, width=9
-        )
-        self.hotkey_setting_button.grid(row=0, column=2, sticky=tk.W)
-        
-        # Section: Kontrol
-        control_frame = ttk.LabelFrame(main_frame, text="Kontrol", padding="5")
-        control_frame.grid(row=2, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
+        # Section: Control (Left Top)
+        control_frame = ttk.LabelFrame(main_frame, text="Control", padding="10")
+        control_frame.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N), padx=(0, 8), pady=(0, 6))
         control_frame.columnconfigure(0, weight=1)
         control_frame.columnconfigure(1, weight=1)
         
         button_container = ttk.Frame(control_frame)
-        button_container.grid(row=0, column=0, columnspan=2, pady=(0, 3))
-        button_container.columnconfigure(0, weight=1)
-        button_container.columnconfigure(1, weight=1)
+        button_container.grid(row=0, column=0, columnspan=2, pady=(0, 4), sticky=(tk.W, tk.E))
+        # Tambahkan minsize untuk memastikan "Start (CTRL+Space)" tampil penuh
+        button_container.columnconfigure(0, weight=1, minsize=140)
+        button_container.columnconfigure(1, weight=1, minsize=140)
         
         hotkey_display = self.format_key_display(self.toggle_hotkey.get()) if self.toggle_hotkey.get() else ""
-        self.start_button = ttk.Button(button_container, text=f"Mulai ({hotkey_display})" if hotkey_display else "Mulai", 
-                                      command=self.start_clicking, width=14)
-        self.start_button.grid(row=0, column=0, padx=(0, 3))
+        
+        self.start_button = ttk.Button(button_container, text=f"Start ({hotkey_display})" if hotkey_display else "Start", 
+                                      command=self.start_clicking, style="Primary.TButton")
+        self.start_button.grid(row=0, column=0, padx=(0, 8), pady=4, sticky=(tk.W, tk.E))
         
         self.stop_button = ttk.Button(button_container, text=f"Stop ({hotkey_display})" if hotkey_display else "Stop", 
-                                     command=self.stop_clicking, width=14, state="disabled")
-        self.stop_button.grid(row=0, column=1, padx=(3, 0))
+                                     command=self.stop_clicking, style="Primary.TButton", state="disabled")
+        self.stop_button.grid(row=0, column=1, padx=(8, 0), pady=4, sticky=(tk.W, tk.E))
         
         # Status
-        self.status_label = ttk.Label(control_frame, text="Status: Siap", 
-                                      foreground="green", font=("Arial", 8, "bold"))
-        self.status_label.grid(row=1, column=0, columnspan=2, pady=(2, 0))
+        self.status_label = ttk.Label(control_frame, text="Status: Ready", 
+                                      foreground="green", font=("Segoe UI", 9, "bold"))
+        self.status_label.grid(row=1, column=0, columnspan=2, pady=(4, 0))
         
-        # Log
-        log_frame = ttk.LabelFrame(main_frame, text="Log Aktivitas", padding="5")
-        log_frame.grid(row=3, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        log_frame.columnconfigure(0, weight=1)
-        log_frame.rowconfigure(0, weight=1)
+        # Section: Settings (Right Top)
+        settings_frame = ttk.LabelFrame(main_frame, text="Settings", padding="10")
+        settings_frame.grid(row=0, column=1, sticky=(tk.W, tk.E, tk.N), padx=(8, 0), pady=(0, 6))
+        settings_frame.columnconfigure(0, weight=1)
         
-        self.log_text = scrolledtext.ScrolledText(log_frame, height=4, width=50, 
-                                                  font=("Consolas", 8), wrap=tk.WORD)
-        self.log_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        self.log_text.config(state="disabled")
+        # Repeat mode
+        repeat_frame = ttk.Frame(settings_frame)
+        repeat_frame.grid(row=0, column=0, sticky=(tk.W, tk.E), pady=(0, 4))
+        
+        # Row 0: Repeat + spinbox + times
+        ttk.Radiobutton(repeat_frame, text="Repeat", 
+                       variable=self.repeat_mode, value="finite",
+                       command=self.toggle_repeat_count).grid(row=0, column=0, padx=(0, 3), sticky=tk.W)
+        
+        self.repeat_count_entry = ttk.Spinbox(repeat_frame, from_=1, to=9999, 
+                                              textvariable=self.repeat_count, width=6, state="normal")
+        self.repeat_count_entry.grid(row=0, column=1, padx=(0, 3), sticky=tk.W)
+        
+        ttk.Label(repeat_frame, text="times").grid(row=0, column=2, padx=(0, 0), sticky=tk.W)
+        
+        # Row 1: Repeat until stopped (full width)
+        ttk.Radiobutton(repeat_frame, text="Repeat until stopped", 
+                       variable=self.repeat_mode, value="infinite",
+                       command=self.toggle_repeat_count).grid(row=1, column=0, columnspan=3, sticky=tk.W, pady=(3, 0))
+        
+        # Hotkey (Start/Stop Toggle)
+        hotkey_frame = ttk.Frame(settings_frame)
+        hotkey_frame.grid(row=1, column=0, sticky=(tk.W, tk.E), pady=(4, 0))
+        # Configure columns untuk proper sizing - update minsize
+        # Hapus column 2 karena button Settings dipindah ke bawah
+        hotkey_frame.columnconfigure(0, weight=0, minsize=55)  # Label: cukup untuk "Hotkey:"
+        hotkey_frame.columnconfigure(1, weight=1, minsize=110)  # Entry: dikurangi dari 140 untuk lebih pendek
+        
+        # Label dengan natural sizing (hapus width=8)
+        ttk.Label(hotkey_frame, text="Hotkey:", anchor=tk.W).grid(
+            row=0, column=0, sticky=tk.W, padx=(0, 8)
+        )
+        # Entry dengan width lebih kecil untuk lebih compact
+        self.toggle_hotkey_entry = ttk.Entry(
+            hotkey_frame, textvariable=self.toggle_hotkey, width=15, state="readonly"
+        )
+        self.toggle_hotkey_entry.grid(row=0, column=1, padx=(0, 0), sticky=(tk.W, tk.E))
+        
+        # Settings button dipindahkan ke bawah (row baru) - tetap full width tapi lebih compact
+        self.hotkey_setting_button = ttk.Button(
+            hotkey_frame, text="⚙ Settings",
+            command=self.open_hotkey_dialog, style="Secondary.TButton"
+        )
+        self.hotkey_setting_button.grid(row=1, column=0, columnspan=2, pady=(4, 0), sticky=(tk.W, tk.E))
+        
+        # Section: Location List (Left Bottom - below Control)
+        listbox_frame = ttk.LabelFrame(main_frame, text="Location List", padding="10")
+        listbox_frame.grid(row=1, column=0, sticky=(tk.W, tk.E, tk.N, tk.S), padx=(0, 8))
+        listbox_frame.columnconfigure(0, weight=1)
+        listbox_frame.rowconfigure(0, weight=1)
+        
+        listbox_container = ttk.Frame(listbox_frame)
+        listbox_container.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        listbox_container.columnconfigure(0, weight=1)
+        listbox_container.rowconfigure(0, weight=1)
+        
+        self.locations_listbox = tk.Listbox(listbox_container, height=12, width=50, font=("Consolas", 9))
+        self.locations_listbox.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
+        
+        # Bind event untuk drag and drop dan select
+        self.locations_listbox.bind("<Button-1>", self.on_listbox_press)
+        self.locations_listbox.bind("<B1-Motion>", self.on_listbox_drag)
+        self.locations_listbox.bind("<ButtonRelease-1>", self.on_listbox_release)
+        
+        scrollbar = ttk.Scrollbar(listbox_container, orient="vertical", command=self.locations_listbox.yview)
+        scrollbar.grid(row=0, column=1, sticky=(tk.N, tk.S))
+        self.locations_listbox.config(yscrollcommand=scrollbar.set)
+        
+        # Buttons for listbox
+        listbox_button_frame = ttk.Frame(listbox_frame)
+        listbox_button_frame.grid(row=1, column=0, pady=(8, 0), sticky=(tk.W, tk.E))
+        # Tambahkan minsize untuk memastikan "Delete All" tampil penuh
+        listbox_button_frame.columnconfigure(0, weight=1, minsize=70)  # Delete
+        listbox_button_frame.columnconfigure(1, weight=1, minsize=70)  # Update
+        listbox_button_frame.columnconfigure(2, weight=1, minsize=90)  # Delete All (lebih besar)
+        
+        ttk.Button(listbox_button_frame, text="Delete", 
+                  command=self.remove_location).grid(row=0, column=0, padx=(0, 8), pady=4, sticky=(tk.W, tk.E))
+        self.update_location_button = ttk.Button(listbox_button_frame, text="Update", 
+                  command=self.update_location, state="disabled")
+        self.update_location_button.grid(row=0, column=1, padx=(0, 8), pady=4, sticky=(tk.W, tk.E))
+        ttk.Button(listbox_button_frame, text="Delete All", 
+                  command=self.clear_locations, style="Danger.TButton").grid(row=0, column=2, pady=4, sticky=(tk.W, tk.E))
+        
+        # Section: Input Coordinates (Right Bottom - below Settings)
+        coord_frame = ttk.LabelFrame(main_frame, text="Click Location Coordinates", padding="10")
+        coord_frame.grid(row=1, column=1, sticky=(tk.W, tk.E, tk.N, tk.S), padx=(8, 0))
+        coord_frame.columnconfigure(0, weight=1)
+        
+        # Input koordinat
+        input_frame = ttk.Frame(coord_frame)
+        input_frame.grid(row=0, column=0, sticky=(tk.W, tk.E), pady=(0, 8))
+        input_frame.columnconfigure(1, weight=1)
+        
+        # Field input - vertical for more compact
+        ttk.Label(input_frame, text="Name:").grid(row=0, column=0, padx=(0, 8), pady=(0, 4), sticky=tk.W)
+        self.name_entry = ttk.Entry(input_frame, width=10)  # Dikurangi dari 15 ke 10
+        self.name_entry.grid(row=0, column=1, pady=(0, 4), sticky=(tk.W, tk.E))
+        
+        ttk.Label(input_frame, text="X:").grid(row=1, column=0, padx=(0, 8), pady=(0, 4), sticky=tk.W)
+        self.x_entry = ttk.Entry(input_frame, width=10)  # Dikurangi dari 15 ke 10
+        self.x_entry.grid(row=1, column=1, pady=(0, 4), sticky=(tk.W, tk.E))
+        
+        ttk.Label(input_frame, text="Y:").grid(row=2, column=0, padx=(0, 8), pady=(0, 4), sticky=tk.W)
+        self.y_entry = ttk.Entry(input_frame, width=10)  # Dikurangi dari 15 ke 10
+        self.y_entry.grid(row=2, column=1, pady=(0, 4), sticky=(tk.W, tk.E))
+        
+        ttk.Label(input_frame, text="Delay:").grid(row=3, column=0, padx=(0, 8), sticky=tk.W)
+        self.delay_entry = ttk.Spinbox(input_frame, from_=0.1, to=60.0, increment=0.1, 
+                                       width=10)  # Dikurangi dari 15 ke 10
+        self.delay_entry.grid(row=3, column=1, sticky=(tk.W, tk.E))
+        # Set default value dari delay global
+        self.delay_entry.delete(0, tk.END)
+        self.delay_entry.insert(0, str(self.delay.get()))
+        
+        # Buttons
+        button_row_frame = ttk.Frame(coord_frame)
+        button_row_frame.grid(row=1, column=0, sticky=(tk.W, tk.E), pady=(4, 0))
+        # Jangan bagi equal width - biarkan natural sizing
+        # Column 0 (Capture Position): expand dengan minimum lebih kecil
+        button_row_frame.columnconfigure(0, weight=1, minsize=120)  # Dikurangi dari 150 ke 120
+        # Column 1 (Add): natural width saja
+        button_row_frame.columnconfigure(1, weight=0, minsize=60)  # Dikurangi dari 70 ke 60
+        
+        # Capture Position button dengan padding lebih kecil
+        self.capture_button = ttk.Button(
+            button_row_frame, 
+            text="Capture Position", 
+            command=self.capture_mouse_position,
+            style="Compact.TButton"  # Gunakan style dengan padding lebih kecil
+        )
+        self.capture_button.grid(row=0, column=0, padx=(0, 8), sticky=(tk.W, tk.E))
+        
+        # Add button dengan padding lebih kecil
+        self.add_location_button = ttk.Button(
+            button_row_frame, 
+            text="Add", 
+            command=self.add_location,
+            style="Compact.TButton"  # Gunakan style dengan padding lebih kecil
+        )
+        self.add_location_button.grid(row=0, column=1, sticky=(tk.W, tk.E))
         
     def toggle_repeat_count(self):
         if self.repeat_mode.get() == "finite":
@@ -245,7 +307,7 @@ class AutoClicker:
         """Update button text berdasarkan hotkey toggle yang dipilih"""
         combo = self.toggle_hotkey.get()
         hotkey_display = self.format_key_display(combo) if combo else ""
-        self.start_button.config(text=f"Mulai ({hotkey_display})" if hotkey_display else "Mulai")
+        self.start_button.config(text=f"Start ({hotkey_display})" if hotkey_display else "Start")
         self.stop_button.config(text=f"Stop ({hotkey_display})" if hotkey_display else "Stop")
         # Update entry display juga
         if self.toggle_hotkey_entry:
@@ -261,7 +323,7 @@ class AutoClicker:
             self.log("Sudah ada proses capture yang berjalan!")
             return
         
-        self.log("Klik kiri di mana saja untuk menangkap posisi mouse...")
+        self.log("Click left anywhere to capture mouse position...")
         
         def on_click(x, y, button, pressed):
             if pressed and button == Button.left:
@@ -275,7 +337,7 @@ class AutoClicker:
         
         # Update button untuk feedback visual
         if self.capture_button:
-            self.capture_button.config(text="Klik di layar...", state="disabled")
+            self.capture_button.config(text="Click on screen...", state="disabled")
         
         # Timeout setelah 30 detik
         self.root.after(30000, self.reset_capture_button)
@@ -298,13 +360,13 @@ class AutoClicker:
         if self.capture_listener and self.capture_listener.running:
             self.capture_listener.stop()
         if self.capture_button:
-            self.capture_button.config(state="normal", text="Ambil Posisi Mouse")
+            self.capture_button.config(state="normal", text="Capture Position")
     
     def reset_capture_button(self):
         """Reset capture button jika timeout"""
         if self.capture_button and self.capture_button.cget("state") == "disabled":
-            self.capture_button.config(state="normal", text="Ambil Posisi Mouse")
-            self.log("Capture timeout - silakan coba lagi")
+            self.capture_button.config(state="normal", text="Capture Position")
+            self.log("Capture timeout - please try again")
         if self.capture_listener and self.capture_listener.running:
             self.capture_listener.stop()
     
@@ -342,7 +404,7 @@ class AutoClicker:
         
         # Instruksi
         instruction_label = ttk.Label(main_frame, 
-                                     text="Klik field di atas lalu tekan kombinasi key yang diinginkan",
+                                     text="Click field above then press desired key combination",
                                      font=("Arial", 9), foreground="gray")
         instruction_label.pack(pady=(0, 15))
         
@@ -363,10 +425,10 @@ class AutoClicker:
                 return
 
             is_capturing[0] = True
-            instruction_label.config(text="Tekan kombinasi key...", foreground="blue")
+            instruction_label.config(text="Press key combination...", foreground="blue")
             hotkey_entry.config(state="normal")
             hotkey_entry.delete(0, tk.END)
-            hotkey_entry.insert(0, "Tekan key...")
+            hotkey_entry.insert(0, "Press key...")
             hotkey_entry.config(state="readonly")
 
         def on_key_press(event):
@@ -414,7 +476,7 @@ class AutoClicker:
             hotkey_entry.config(state="readonly")
 
             instruction_label.config(
-                text="Hotkey berhasil ditangkap. Klik OK untuk menyimpan atau Cancel untuk membatalkan.",
+                text="Hotkey captured successfully. Click OK to save or Cancel to cancel.",
                 foreground="green"
             )
 
@@ -441,7 +503,7 @@ class AutoClicker:
             
             # Validasi hotkey
             if not new_hotkey[0] or not new_hotkey[0].strip():
-                messagebox.showwarning("Peringatan", "Hotkey tidak valid! Silakan set hotkey terlebih dahulu.")
+                messagebox.showwarning("Warning", "Hotkey is not valid! Please set a hotkey first.")
                 return
             
             # Update hotkey - normalisasi ke lowercase untuk konsistensi
@@ -451,7 +513,7 @@ class AutoClicker:
             # Verifikasi hotkey ter-update
             current_hotkey = self.toggle_hotkey.get()
             if current_hotkey != hotkey_to_save:
-                self.log(f"Warning: Hotkey tidak ter-update! Expected: '{hotkey_to_save}', Got: '{current_hotkey}'")
+                self.log(f"Warning: Hotkey not updated! Expected: '{hotkey_to_save}', Got: '{current_hotkey}'")
             
             # Simpan pengaturan ke file
             self.save_settings()
@@ -461,7 +523,7 @@ class AutoClicker:
             
             # Verifikasi hotkey tersimpan
             saved_hotkey = self.toggle_hotkey.get()
-            self.log(f"Hotkey tersimpan: '{saved_hotkey}'")
+            self.log(f"Hotkey saved: '{saved_hotkey}'")
             
             # Update entry field di main window
             self.update_button_text()
@@ -491,7 +553,7 @@ class AutoClicker:
                     if hotkey_to_save:
                         self.toggle_hotkey.set(hotkey_to_save)
                         current_hotkey = hotkey_to_save
-                        self.log(f"Hotkey di-set dari closure: '{current_hotkey}'")
+                        self.log(f"Hotkey set from closure: '{current_hotkey}'")
                     else:
                         # Jika closure juga kosong, load dari file (hanya hotkey)
                         try:
@@ -503,7 +565,7 @@ class AutoClicker:
                                     toggle_hotkey_value = toggle_hotkey_value.strip().lower()
                                     self.toggle_hotkey.set(toggle_hotkey_value)
                                     current_hotkey = toggle_hotkey_value
-                                    self.log(f"Hotkey di-load dari file: '{current_hotkey}'")
+                                    self.log(f"Hotkey loaded from file: '{current_hotkey}'")
                         except Exception as e:
                             self.log(f"Error loading hotkey from file: {e}")
                 
@@ -511,11 +573,11 @@ class AutoClicker:
                 if not current_hotkey or not current_hotkey.strip():
                     current_hotkey = "ctrl+x"
                     self.toggle_hotkey.set(current_hotkey)
-                    self.log(f"Hotkey menggunakan default: '{current_hotkey}'")
+                    self.log(f"Hotkey using default: '{current_hotkey}'")
                 
-                self.log(f"Restart listener dengan hotkey: '{current_hotkey}'")
+                self.log(f"Restarting listener with hotkey: '{current_hotkey}'")
                 self.setup_keyboard_listener()
-                self.log("Hotkey Start/Stop diatur ke: " + self.format_key_display(current_hotkey))
+                self.log("Hotkey Start/Stop set to: " + self.format_key_display(current_hotkey))
             
             self.root.after(200, restart_listener)
             
@@ -622,18 +684,18 @@ class AutoClicker:
         """Update hotkey toggle di UI (thread-safe)"""
         # Validasi: pastikan key_str tidak kosong
         if not key_str or not key_str.strip():
-            self.log("Error: Hotkey tidak valid (kosong)")
+            self.log("Error: Hotkey is not valid (empty)")
             if hasattr(self, 'hotkey_capture_button'):
-                self.hotkey_capture_button.config(state="normal", text="Tekan Key")
+                self.hotkey_capture_button.config(state="normal", text="Press Key")
             return
         
         # Set hotkey
         self.toggle_hotkey.set(key_str.strip())
         if hasattr(self, 'hotkey_capture_button'):
-            self.hotkey_capture_button.config(state="normal", text="Tekan Key")
+            self.hotkey_capture_button.config(state="normal", text="Press Key")
         
         hotkey_display = self.format_key_display(key_str)
-        self.log(f"Hotkey Start/Stop diatur ke: {hotkey_display}")
+        self.log(f"Hotkey Start/Stop set to: {hotkey_display}")
         
         # Stop listener dan reset ke None
         if hasattr(self, 'hotkey_capture_listener') and self.hotkey_capture_listener:
@@ -663,7 +725,7 @@ class AutoClicker:
                     self.toggle_hotkey_entry.insert(0, combo)
             self.toggle_hotkey_entry.config(state="readonly")
             # Debug log
-            self.log(f"Debug: Entry field di-update dengan '{hotkey_display or combo}'")
+            self.log(f"Debug: Entry field updated with '{hotkey_display or combo}'")
         
         # Restart keyboard listener dengan hotkey baru (dengan sedikit delay untuk memastikan listener lama benar-benar stop)
         def restart_listener():
@@ -676,14 +738,14 @@ class AutoClicker:
                     pass
             # Setup listener baru dengan hotkey yang sudah di-update
             self.setup_keyboard_listener()
-            self.log("Keyboard listener di-restart dengan hotkey baru")
+            self.log("Keyboard listener restarted with new hotkey")
         
         self.root.after(200, restart_listener)  # Delay 200ms untuk memastikan listener lama stop
     
     def reset_hotkey_capture_button(self):
         """Reset capture button jika timeout"""
         if hasattr(self, 'hotkey_capture_button') and self.hotkey_capture_button.cget("state") == "disabled":
-            self.hotkey_capture_button.config(state="normal", text="Tekan Key")
+            self.hotkey_capture_button.config(state="normal", text="Press Key")
             self.log("Capture hotkey timeout - silakan coba lagi")
         
         # Stop listener dan reset ke None
@@ -702,14 +764,14 @@ class AutoClicker:
         try:
             name = self.name_entry.get().strip()
             if not name:
-                name = f"Lokasi {len(self.locations) + 1}"  # Default name jika kosong
+                name = f"Location {len(self.locations) + 1}"  # Default name jika kosong
             
             x = int(self.x_entry.get())
             y = int(self.y_entry.get())
             delay = float(self.delay_entry.get())
             
             if delay < 0.1:
-                messagebox.showerror("Error", "Delay minimal 0.1 detik!")
+                messagebox.showerror("Error", "Delay must be at least 0.1 seconds!")
                 return
             
             location = {"name": name, "x": x, "y": y, "delay": delay}
@@ -718,7 +780,7 @@ class AutoClicker:
             # bahkan dengan koordinat atau nama yang sama
             self.locations.append(location)
             self.locations_listbox.insert(tk.END, f"{name}: ({x}, {y}) - Delay: {delay}s")
-            self.log(f"Lokasi ditambahkan: {name} ({x}, {y}) dengan delay {delay}s")
+            self.log(f"Location added: {name} ({x}, {y}) with delay {delay}s")
             
             # Clear field setelah tambah lokasi
             self.name_entry.delete(0, tk.END)
@@ -737,7 +799,7 @@ class AutoClicker:
             if hasattr(self, 'editing_index'):
                 delattr(self, 'editing_index')
         except ValueError:
-            messagebox.showerror("Error", "Koordinat dan delay harus berupa angka!")
+            messagebox.showerror("Error", "Coordinates and delay must be numbers!")
     
     def remove_location(self):
         """Menghapus lokasi terpilih"""
@@ -745,25 +807,169 @@ class AutoClicker:
         if selection:
             index = selection[0]
             location = self.locations[index]
-            name = location.get('name', f"Lokasi {index + 1}")
+            name = location.get('name', f"Location {index + 1}")
             self.locations.pop(index)
             self.locations_listbox.delete(index)
-            self.log(f"Lokasi dihapus: {name}")
+            self.log(f"Location deleted: {name}")
         else:
-            messagebox.showwarning("Peringatan", "Pilih lokasi yang ingin dihapus!")
+            messagebox.showwarning("Warning", "Please select a location to delete!")
     
     def clear_locations(self):
         """Menghapus semua lokasi"""
-        if messagebox.askyesno("Konfirmasi", "Hapus semua lokasi?"):
+        if messagebox.askyesno("Confirm", "Delete all locations?"):
             self.locations.clear()
             self.locations_listbox.delete(0, tk.END)
-            self.log("Semua lokasi dihapus")
+            self.log("All locations deleted")
             # Reset update button state
             if hasattr(self, 'update_location_button'):
                 self.update_location_button.config(state="disabled")
     
-    def on_location_select(self, event):
-        """Handler saat lokasi dipilih di listbox"""
+    def on_listbox_press(self, event):
+        """Handler saat mouse ditekan di listbox (start drag atau klik)"""
+        if not self.locations_listbox:
+            return
+        
+        # Dapatkan index item yang diklik
+        index = self.locations_listbox.nearest(event.y)
+        if 0 <= index < len(self.locations):
+            self.drag_start_index = index
+            self.drag_original_index = index  # Simpan index awal
+            self.drag_start_y = event.y
+            self.is_dragging = False
+            
+            # Select item untuk visual feedback
+            self.locations_listbox.selection_clear(0, tk.END)
+            self.locations_listbox.selection_set(index)
+    
+    def on_listbox_drag(self, event):
+        """Handler saat mouse bergerak saat drag"""
+        if self.drag_start_index is None or self.drag_start_y is None:
+            return
+        
+        # Hitung perbedaan Y
+        delta_y = abs(event.y - self.drag_start_y)
+        
+        # Jika movement melebihi threshold, mulai drag
+        if delta_y > self.drag_threshold:
+            if not self.is_dragging:
+                self.is_dragging = True
+            
+            # Dapatkan index target
+            target_index = self.locations_listbox.nearest(event.y)
+            
+            # Validasi index
+            if 0 <= target_index < len(self.locations) and target_index != self.drag_start_index:
+                # Pindahkan item di listbox display
+                # Ambil text dari item yang di-drag
+                item_text = self.locations_listbox.get(self.drag_start_index)
+                
+                # Delete dari posisi lama
+                self.locations_listbox.delete(self.drag_start_index)
+                
+                # Insert di posisi baru
+                if target_index > self.drag_start_index:
+                    # Drag ke bawah, insert setelah target
+                    self.locations_listbox.insert(target_index, item_text)
+                    # Update drag_start_index untuk tracking selanjutnya
+                    self.drag_start_index = target_index
+                else:
+                    # Drag ke atas, insert di posisi target
+                    self.locations_listbox.insert(target_index, item_text)
+                    # Update drag_start_index
+                    self.drag_start_index = target_index
+                
+                # Update selection visual
+                self.locations_listbox.selection_clear(0, tk.END)
+                self.locations_listbox.selection_set(self.drag_start_index)
+    
+    def on_listbox_release(self, event):
+        """Handler saat mouse dilepas (complete drag atau klik normal)"""
+        if self.drag_start_index is None or self.drag_original_index is None:
+            return
+        
+        original_index = self.drag_original_index  # Index awal sebelum drag
+        
+        if self.is_dragging:
+            # Commit perubahan urutan
+            # Gunakan drag_start_index yang sudah ter-update sebagai final position
+            final_index = self.drag_start_index
+            
+            # Validasi index dan pastikan ada perubahan
+            if 0 <= final_index < len(self.locations) and final_index != original_index:
+                # Pindahkan item di self.locations dari posisi awal ke posisi final
+                if self.move_location_item(original_index, final_index):
+                    self.log(f"Location moved to position {final_index + 1}")
+            else:
+                # Tidak ada perubahan, refresh listbox untuk sync dengan self.locations
+                self.refresh_listbox_display()
+            
+            # Reset drag variables
+            self.drag_start_index = None
+            self.drag_original_index = None
+            self.drag_start_y = None
+            self.is_dragging = False
+            
+            # Select item di posisi baru (atau original jika tidak ada perubahan)
+            select_index = final_index if 0 <= final_index < len(self.locations) else original_index
+            if 0 <= select_index < len(self.locations):
+                self.locations_listbox.selection_clear(0, tk.END)
+                self.locations_listbox.selection_set(select_index)
+        else:
+            # Normal click behavior - load ke field input
+            selection = self.locations_listbox.curselection()
+            if selection:
+                self.load_location_to_fields(selection[0])
+        
+        # Reset drag tracking
+        self.drag_start_index = None
+        self.drag_original_index = None
+        self.drag_start_y = None
+        self.is_dragging = False
+    
+    def move_location_item(self, from_index, to_index):
+        """Memindahkan item dari index lama ke index baru"""
+        # Validasi index
+        if not (0 <= from_index < len(self.locations) and 0 <= to_index < len(self.locations)):
+            return False
+        
+        if from_index == to_index:
+            return False  # Tidak ada perubahan
+        
+        # Ambil item dari posisi lama
+        item = self.locations[from_index]
+        
+        # Hapus dari posisi lama
+        self.locations.pop(from_index)
+        
+        # Insert di posisi baru
+        # Perlu adjust index jika from_index < to_index (karena sudah di-pop)
+        if from_index < to_index:
+            insert_index = to_index - 1
+        else:
+            insert_index = to_index
+        
+        self.locations.insert(insert_index, item)
+        
+        # Refresh listbox display
+        self.refresh_listbox_display()
+        
+        return True
+    
+    def refresh_listbox_display(self):
+        """Refresh tampilan listbox dengan urutan dari self.locations"""
+        # Clear listbox
+        self.locations_listbox.delete(0, tk.END)
+        
+        # Loop melalui locations dan insert ke listbox
+        for i, loc in enumerate(self.locations):
+            x, y = loc["x"], loc["y"]
+            delay = loc["delay"]
+            name = loc.get("name", f"Location {i+1}")
+            formatted_text = f"{name}: ({x}, {y}) - Delay: {delay}s"
+            self.locations_listbox.insert(tk.END, formatted_text)
+    
+    def on_location_select(self, event=None):
+        """Handler saat lokasi dipilih di listbox (untuk backward compatibility)"""
         selection = self.locations_listbox.curselection()
         if selection:
             self.load_location_to_fields(selection[0])
@@ -774,7 +980,7 @@ class AutoClicker:
             location = self.locations[index]
             # Isi field Nama, X, Y, dan Delay
             self.name_entry.delete(0, tk.END)
-            self.name_entry.insert(0, location.get('name', f"Lokasi {index + 1}"))
+            self.name_entry.insert(0, location.get('name', f"Location {index + 1}"))
             self.x_entry.delete(0, tk.END)
             self.x_entry.insert(0, str(location['x']))
             self.y_entry.delete(0, tk.END)
@@ -794,25 +1000,25 @@ class AutoClicker:
     def update_location(self):
         """Update lokasi yang dipilih"""
         if not hasattr(self, 'editing_index'):
-            messagebox.showwarning("Peringatan", "Pilih lokasi yang ingin di-update terlebih dahulu!")
+            messagebox.showwarning("Warning", "Please select a location to update first!")
             return
         
         index = self.editing_index
         if index < 0 or index >= len(self.locations):
-            messagebox.showwarning("Peringatan", "Lokasi tidak valid!")
+            messagebox.showwarning("Warning", "Location is not valid!")
             return
         
         try:
             name = self.name_entry.get().strip()
             if not name:
-                name = f"Lokasi {index + 1}"  # Default name jika kosong
+                name = f"Location {index + 1}"  # Default name jika kosong
             
             x = int(self.x_entry.get())
             y = int(self.y_entry.get())
             delay = float(self.delay_entry.get())
             
             if delay < 0.1:
-                messagebox.showerror("Error", "Delay minimal 0.1 detik!")
+                messagebox.showerror("Error", "Delay must be at least 0.1 seconds!")
                 return
             
             # Update lokasi
@@ -827,7 +1033,7 @@ class AutoClicker:
             self.locations_listbox.selection_clear(0, tk.END)
             self.locations_listbox.selection_set(index)
             
-            self.log(f"Lokasi di-update: {name} ({x}, {y}) dengan delay {delay}s")
+            self.log(f"Location updated: {name} ({x}, {y}) with delay {delay}s")
             
             # Reset field dan button state
             self.name_entry.delete(0, tk.END)
@@ -846,7 +1052,7 @@ class AutoClicker:
                 delattr(self, 'editing_index')
                 
         except ValueError:
-            messagebox.showerror("Error", "Koordinat dan delay harus berupa angka!")
+            messagebox.showerror("Error", "Coordinates and delay must be numbers!")
     
     def setup_keyboard_listener(self):
         """Setup keyboard listener untuk hotkey (support kombinasi)"""
@@ -929,7 +1135,7 @@ class AutoClicker:
     def start_clicking(self):
         """Memulai auto-clicking"""
         if not self.locations:
-            messagebox.showwarning("Peringatan", "Tambahkan minimal satu lokasi terlebih dahulu!")
+            messagebox.showwarning("Warning", "Please add at least one location first!")
             return
         
         if self.clicking:
@@ -938,11 +1144,11 @@ class AutoClicker:
         self.clicking = True
         self.start_button.config(state="disabled")
         self.stop_button.config(state="normal")
-        self.status_label.config(text="Status: Berjalan", foreground="red")
+        self.status_label.config(text="Status: Running", foreground="red")
         
         self.click_thread = threading.Thread(target=self.click_loop, daemon=True)
         self.click_thread.start()
-        self.log("Auto-clicker dimulai")
+        self.log("Auto-clicker started")
     
     def stop_clicking(self):
         """Menghentikan auto-clicking"""
@@ -952,8 +1158,8 @@ class AutoClicker:
         self.clicking = False
         self.start_button.config(state="normal")
         self.stop_button.config(state="disabled")
-        self.status_label.config(text="Status: Dihentikan", foreground="orange")
-        self.log("Auto-clicker dihentikan")
+        self.status_label.config(text="Status: Stopped", foreground="orange")
+        self.log("Auto-clicker stopped")
     
     def click_loop(self):
         """Loop utama untuk clicking"""
@@ -973,7 +1179,7 @@ class AutoClicker:
                 
                 x, y = loc["x"], loc["y"]
                 delay = loc["delay"]
-                name = loc.get("name", f"Lokasi {i+1}")
+                name = loc.get("name", f"Location {i+1}")
                 
                 # Pindah ke posisi dan klik
                 mouse_controller.position = (x, y)
@@ -982,7 +1188,7 @@ class AutoClicker:
                 
                 self.root.after(0, lambda idx=i+1, total=len(self.locations), 
                                cycle=cycle_count+1, x_coord=x, y_coord=y, loc_name=name: self.log(
-                    f"Klik {idx}/{total} pada {loc_name} ({x_coord}, {y_coord}) - Putaran {cycle}"))
+                    f"Click {idx}/{total} on {loc_name} ({x_coord}, {y_coord}) - Cycle {cycle}"))
                 
                 # Delay sebelum klik berikutnya
                 # Gunakan delay jika: bukan lokasi terakhir ATAU masih ada cycle berikutnya
@@ -997,12 +1203,10 @@ class AutoClicker:
         self.root.after(0, self.stop_clicking)
     
     def log(self, message):
-        """Menambahkan log ke text area"""
-        self.log_text.config(state="normal")
-        timestamp = time.strftime("%H:%M:%S")
-        self.log_text.insert(tk.END, f"[{timestamp}] {message}\n")
-        self.log_text.see(tk.END)
-        self.log_text.config(state="disabled")
+        """Log function - tidak menampilkan UI (log frame sudah dihapus)"""
+        # Fungsi kosong karena log frame sudah dihapus
+        # Tetap ada untuk backward compatibility dengan kode yang memanggil self.log()
+        pass
     
     def save_settings(self):
         """Menyimpan pengaturan ke file"""
@@ -1012,7 +1216,7 @@ class AutoClicker:
             # Jika hotkey kosong, gunakan default
             hotkey_value = "ctrl+x"
             self.toggle_hotkey.set(hotkey_value)
-            self.log("Hotkey kosong, menggunakan default: ctrl+x")
+            self.log("Hotkey is empty, using default: ctrl+x")
         
         # Normalisasi hotkey ke lowercase untuk konsistensi
         hotkey_value = hotkey_value.strip().lower()
@@ -1031,9 +1235,9 @@ class AutoClicker:
         try:
             with open("settings.json", "w") as f:
                 json.dump(settings, f, indent=4)
-            self.log(f"Pengaturan disimpan. Hotkey: '{hotkey_value}'")
+            self.log(f"Settings saved. Hotkey: '{hotkey_value}'")
         except Exception as e:
-            self.log(f"Error menyimpan pengaturan: {e}")
+            self.log(f"Error saving settings: {e}")
     
     def load_settings(self):
         """Memuat pengaturan dari file"""
@@ -1051,13 +1255,13 @@ class AutoClicker:
                         # Format baru: sudah dictionary
                         # Pastikan ada field 'name', jika tidak tambahkan default
                         if 'name' not in loc:
-                            loc['name'] = f"Lokasi {i + 1}"
+                            loc['name'] = f"Location {i + 1}"
                         self.locations.append(loc)
                     elif isinstance(loc, (list, tuple)) and len(loc) >= 2:
                         # Format lama: tuple (x, y)
                         x, y = loc[0], loc[1]
                         delay = settings.get("delay", 1.0)  # Gunakan delay global sebagai default
-                        self.locations.append({"name": f"Lokasi {i + 1}", "x": x, "y": y, "delay": delay})
+                        self.locations.append({"name": f"Location {i + 1}", "x": x, "y": y, "delay": delay})
                 
                 self.delay.set(settings.get("delay", 1.0))
                 self.repeat_mode.set(settings.get("repeat_mode", "finite"))
@@ -1080,13 +1284,13 @@ class AutoClicker:
                 else:
                     # Jika kosong, set default
                     self.toggle_hotkey.set("ctrl+x")
-                    self.log("Hotkey kosong, menggunakan default: ctrl+x")
+                    self.log("Hotkey is empty, using default: ctrl+x")
                 
                 # Update listbox dengan format baru (dengan nama)
                 for i, loc in enumerate(self.locations):
                     x, y = loc["x"], loc["y"]
                     delay = loc["delay"]
-                    name = loc.get("name", f"Lokasi {i+1}")
+                    name = loc.get("name", f"Location {i+1}")
                     self.locations_listbox.insert(tk.END, f"{name}: ({x}, {y}) - Delay: {delay}s")
                 
                 self.toggle_repeat_count()
@@ -1105,9 +1309,9 @@ class AutoClicker:
                 # Note: setup_keyboard_listener() akan dipanggil setelah load_settings() di __init__
                 # Jadi tidak perlu restart listener di sini
                 
-                self.log("Pengaturan dimuat")
+                self.log("Settings loaded")
             except Exception as e:
-                self.log(f"Error memuat pengaturan: {e}")
+                self.log(f"Error loading settings: {e}")
     
     def on_closing(self):
         """Handler saat aplikasi ditutup"""
